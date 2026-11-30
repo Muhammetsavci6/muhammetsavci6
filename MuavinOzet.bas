@@ -2,14 +2,16 @@ Attribute VB_Name = "MuavinOzet"
 Option Explicit
 
 '==================================================================================
-'  MUAVIN OZET  (duzeltilmis surum)
+'  MUAVIN OZET
 '  "Muavin" sayfasindaki muavini, her ana hesabin hangi karsit hesapla ne tutarda
-'  calistigini gosteren bir ozete cevirir ve "Ozet" sayfasina yazar.
+'  calistigini gosteren ozetlere cevirir:
+'     Ozet  : tam hesap kodu bazinda (ana hesap x karsit hesap)
+'     Ozet2 : iki taraf da ilk 3 hane (LEFT 3) bazinda (ornek 895 x 151)
 '
 '  - Belgenin tum satirlari muavinde varsa ve belge denkse (borc = alacak):
 '      karsit hesap BELGE NUMARASINDAN turetilir (borc satirlari alacak satirlarina
 '      tutar oraninda paylastirilir).
-'  - Belge muavinde eksik / tek tarafli ise (sadece bazi hesaplar indirildiyse):
+'  - Belge muavinde eksik / tek tarafli ise:
 '      o belgenin satirlari icin SAP'nin "Karsit kayit hesabi" (F) sutunu kullanilir.
 '
 '  "Muavin" sayfasi, 1. satir baslik:
@@ -19,6 +21,7 @@ Option Explicit
 
 Private Const SHEET_DATA As String = "Muavin"
 Private Const SHEET_OZET As String = "Ozet"
+Private Const SHEET_OZET2 As String = "Ozet2"
 
 Private dRes As Object
 Private resKey() As String
@@ -30,29 +33,25 @@ Private resN As Long
 
 Public Sub MuavinOzetOlustur()
 
-    Dim wsD As Worksheet, wsO As Worksheet
+    Dim wsD As Worksheet, wsO As Worksheet, wsO2 As Worksheet
     Dim n As Long, m As Long, i As Long, j As Long
     Dim t0 As Single
-
     Dim aHesap As Variant, aAd As Variant, aTur As Variant
     Dim aTut As Variant, aBelge As Variant, aKarsit As Variant
     Dim aH As Variant, aI As Variant
-
     Dim dolH As Long, dolI As Long, belgeKol As Long, pn As Long
-    Dim dDoc As Object, dIsim As Object, dAcc As Object
+    Dim dDoc As Object, dIsim As Object, dAcc As Object, d3 As Object
     Dim nxt() As Long, headIdx() As Long
-    Dim docCount As Long, id As Long, p As Long
+    Dim docCount As Long, id As Long, p As Long, ix As Long, n2 As Long
     Dim s As String, hh As String, kk As String, tur As String
     Dim vv As Double
-
     Dim dHes() As String, dVal() As Double
     Dim cHes() As String, cVal() As Double
     Dim nd As Long, nc As Long
     Dim totD As Double, totC As Double, pay As Double
     Dim ks As Variant
     Dim belgeIle As Long, karsitIle As Long
-
-    Dim o() As Variant, parca() As String
+    Dim o() As Variant, o2() As Variant, parca() As String
     Dim toplamNet As Double, bitti As Boolean
     Dim cevap As VbMsgBoxResult
 
@@ -61,7 +60,6 @@ Public Sub MuavinOzetOlustur()
     resN = 0
 
     Set wsD = ThisWorkbook.Worksheets(SHEET_DATA)
-
     n = wsD.Cells(wsD.Rows.Count, 1).End(xlUp).Row
     If n < 2 Then
         MsgBox "'" & SHEET_DATA & "' sayfasinda veri bulunamadi.", vbExclamation
@@ -102,11 +100,8 @@ Public Sub MuavinOzetOlustur()
 
     '------------------------------------------------- belgeleri grupla (O(n))
     Application.StatusBar = "2/5  Belgeler gruplaniyor..."
-    Set dDoc = CreateObject("Scripting.Dictionary")
-    dDoc.CompareMode = 1
-    Set dIsim = CreateObject("Scripting.Dictionary")
-    dIsim.CompareMode = 1
-
+    Set dDoc = CreateObject("Scripting.Dictionary"): dDoc.CompareMode = 1
+    Set dIsim = CreateObject("Scripting.Dictionary"): dIsim.CompareMode = 1
     ReDim nxt(1 To m)
     ReDim headIdx(1 To m)
 
@@ -122,7 +117,6 @@ Public Sub MuavinOzetOlustur()
         End If
         nxt(i) = headIdx(id)
         headIdx(id) = i
-
         hh = Metin(aHesap(i, 1))
         If Not dIsim.Exists(hh) Then dIsim.Add hh, Metin(aAd(i, 1))
     Next i
@@ -130,28 +124,20 @@ Public Sub MuavinOzetOlustur()
     Set dDoc = Nothing
 
     '--------------------------------------------------- belge belge eslestir
-    Application.StatusBar = "3/5  Karsit hesaplar turetiliyor (" & _
-                            Format$(docCount, "#,##0") & " belge)..."
-
-    Set dRes = CreateObject("Scripting.Dictionary")
-    dRes.CompareMode = 1
+    Application.StatusBar = "3/5  Karsit hesaplar turetiliyor (" & Format$(docCount, "#,##0") & " belge)..."
+    Set dRes = CreateObject("Scripting.Dictionary"): dRes.CompareMode = 1
     resCap = 65536
     ReDim resKey(1 To resCap)
     ReDim resB(1 To resCap)
     ReDim resA(1 To resCap)
-
-    Set dAcc = CreateObject("Scripting.Dictionary")
-    dAcc.CompareMode = 1
+    Set dAcc = CreateObject("Scripting.Dictionary"): dAcc.CompareMode = 1
 
     For id = 1 To docCount
-
         If (id And 8191) = 0 Then
-            Application.StatusBar = "3/5  Belge " & Format$(id, "#,##0") & " / " & _
-                                    Format$(docCount, "#,##0")
+            Application.StatusBar = "3/5  Belge " & Format$(id, "#,##0") & " / " & Format$(docCount, "#,##0")
             DoEvents
         End If
 
-        ' belgedeki hesaplari netle
         dAcc.RemoveAll
         tur = ""
         p = headIdx(id)
@@ -175,11 +161,9 @@ Public Sub MuavinOzetOlustur()
             For j = 0 To dAcc.Count - 1
                 vv = dAcc(ks(j))
                 If vv > 0.004 Then
-                    nd = nd + 1
-                    dHes(nd) = CStr(ks(j)): dVal(nd) = vv: totD = totD + vv
+                    nd = nd + 1: dHes(nd) = CStr(ks(j)): dVal(nd) = vv: totD = totD + vv
                 ElseIf vv < -0.004 Then
-                    nc = nc + 1
-                    cHes(nc) = CStr(ks(j)): cVal(nc) = -vv: totC = totC + (-vv)
+                    nc = nc + 1: cHes(nc) = CStr(ks(j)): cVal(nc) = -vv: totC = totC - vv
                 End If
             Next j
         End If
@@ -225,7 +209,6 @@ Public Sub MuavinOzetOlustur()
 
     '------------------------------------------------------------- Ozet dizisi
     Application.StatusBar = "4/5  Ozet hazirlaniyor (" & Format$(resN, "#,##0") & " satir)..."
-
     ReDim o(1 To resN, 1 To 9)
     For i = 1 To resN
         parca = Split(resKey(i), "|")
@@ -241,49 +224,50 @@ Public Sub MuavinOzetOlustur()
         toplamNet = toplamNet + (resB(i) - resA(i))
     Next i
 
-    '------------------------------------------------------------- Ozet sayfasi
-    On Error Resume Next
-    Set wsO = ThisWorkbook.Worksheets(SHEET_OZET)
-    On Error GoTo Hata
-    If wsO Is Nothing Then
-        Set wsO = ThisWorkbook.Worksheets.Add(After:=wsD)
-        wsO.Name = SHEET_OZET
-    Else
-        If Application.WorksheetFunction.CountA(wsO.Cells) > 0 Then
-            Application.ScreenUpdating = True
-            cevap = MsgBox("'" & SHEET_OZET & "' sayfasi dolu. Icerigi silinip yeniden " & _
-                           "yazilsin mi?", vbYesNo + vbQuestion)
-            Application.ScreenUpdating = False
-            If cevap <> vbYes Then GoTo Temizle
+    '------------------------------------------- Ozet2 dizisi (iki taraf LEFT 3)
+    Set d3 = CreateObject("Scripting.Dictionary"): d3.CompareMode = 1
+    ReDim o2(1 To resN, 1 To 6)
+    For i = 1 To resN
+        s = Sol3(o(i, 1)) & "|" & Sol3(o(i, 3)) & "|" & o(i, 5)
+        If d3.Exists(s) Then
+            ix = d3(s)
+        Else
+            n2 = n2 + 1: ix = n2
+            d3.Add s, ix
+            o2(ix, 1) = Sol3(o(i, 1))
+            o2(ix, 2) = Sol3(o(i, 3))
+            o2(ix, 3) = o(i, 5)
+            o2(ix, 4) = 0#
+            o2(ix, 5) = 0#
         End If
-        If wsO.AutoFilterMode Then wsO.AutoFilterMode = False
-        wsO.Cells.Clear
+        o2(ix, 4) = o2(ix, 4) + o(i, 6)
+        o2(ix, 5) = o2(ix, 5) + o(i, 7)
+    Next i
+    For i = 1 To n2
+        o2(i, 6) = o2(i, 4) - o2(i, 5)
+    Next i
+    Set d3 = Nothing
+
+    '------------------------------------------------------------- sayfalara yaz
+    If SayfaDolu(SHEET_OZET) Or SayfaDolu(SHEET_OZET2) Then
+        Application.ScreenUpdating = True
+        cevap = MsgBox("'" & SHEET_OZET & "' / '" & SHEET_OZET2 & "' sayfalari dolu. " & _
+                       "Icerik silinip yeniden yazilsin mi?", vbYesNo + vbQuestion)
+        Application.ScreenUpdating = False
+        If cevap <> vbYes Then GoTo Temizle
     End If
 
-    With wsO
-        .Range("A1:I1").Value = Array("Ana hesap", "Ana hesap adi", "Karsit hesap", _
-            "Karsit hesap adi", "Belge turu", "Borc", "Alacak", "Net", "Kaynak")
-        .Range("A2").Resize(resN, 9).Value = o
+    Application.StatusBar = "5/5  Sayfalara yaziliyor..."
+    Set wsO = SayfaHazirla(SHEET_OZET, wsD)
+    TabloYaz wsO, Array("Ana hesap", "Ana hesap adi", "Karsit hesap", "Karsit hesap adi", _
+                        "Belge turu", "Borc", "Alacak", "Net", "Kaynak"), o, resN, 6, 8
+    If wsO.Columns("B").ColumnWidth > 38 Then wsO.Columns("B").ColumnWidth = 38
+    If wsO.Columns("D").ColumnWidth > 38 Then wsO.Columns("D").ColumnWidth = 38
 
-        .Range("A1:I1").Font.Bold = True
-        .Range("A1:I1").Interior.Color = RGB(221, 235, 247)
-        .Range("F2").Resize(resN, 3).NumberFormat = "#,##0.00;[Red]-#,##0.00"
+    Set wsO2 = SayfaHazirla(SHEET_OZET2, wsO)
+    TabloYaz wsO2, Array("Ana hesap (3)", "Karsit hesap (3)", "Belge turu", _
+                         "Borc", "Alacak", "Net"), o2, n2, 4, 6
 
-        Application.StatusBar = "5/5  Siralaniyor..."
-        With .Sort
-            .SortFields.Clear
-            .SortFields.Add Key:=wsO.Range("A2").Resize(resN, 1), Order:=xlAscending
-            .SortFields.Add Key:=wsO.Range("H2").Resize(resN, 1), Order:=xlDescending
-            .SetRange wsO.Range("A1").Resize(resN + 1, 9)
-            .Header = xlYes
-            .Apply
-        End With
-
-        .Range("A1").Resize(resN + 1, 9).AutoFilter
-        .Columns("A:I").AutoFit
-        If .Columns("B").ColumnWidth > 38 Then .Columns("B").ColumnWidth = 38
-        If .Columns("D").ColumnWidth > 38 Then .Columns("D").ColumnWidth = 38
-    End With
     bitti = True
 
 Temizle:
@@ -293,11 +277,8 @@ Temizle:
     Application.ScreenUpdating = True
 
     If bitti Then
-        ' FreezePanes icin sayfa once aktif edilmeli
-        wsO.Activate
-        ActiveWindow.FreezePanes = False
-        wsO.Range("A2").Select
-        ActiveWindow.FreezePanes = True
+        Dondur wsO2
+        Dondur wsO
 
         MsgBox "Ozet hazir." & vbCrLf & vbCrLf & _
                "Kaynak satir        : " & Format$(m, "#,##0") & vbCrLf & _
@@ -306,6 +287,7 @@ Temizle:
                "  belgeden eslesen  : " & Format$(belgeIle, "#,##0") & vbCrLf & _
                "  karsit sutunundan : " & Format$(karsitIle, "#,##0") & vbCrLf & _
                "Ozet satir          : " & Format$(resN, "#,##0") & vbCrLf & _
+               "Ozet2 satir (LEFT3) : " & Format$(n2, "#,##0") & vbCrLf & _
                "Net toplam          : " & Format$(toplamNet, "#,##0.00") & vbCrLf & _
                "Sure                : " & Format$(Timer - t0, "0.0") & " sn" & vbCrLf & vbCrLf & _
                "Bir hesabi secmek icin A1'deki filtreyi ya da HesapSec makrosunu kullanin.", _
@@ -323,14 +305,19 @@ End Sub
 
 
 '----------------------------------------------------------------------------------
-'  Ozet sayfasinda tek bir ana hesabi suzer (bos birakilirsa filtre kalkar)
+'  Aktif sayfa Ozet2 ise onu, degilse Ozet'i ana hesaba gore suzer.
+'  Ozet'te tam kod (8950101001), Ozet2'de 3 hane (895) girin. Bos = filtre kalkar.
 '----------------------------------------------------------------------------------
 Public Sub HesapSec()
     Dim ws As Worksheet, h As String, rg As Range
     On Error GoTo Hata
-    Set ws = ThisWorkbook.Worksheets(SHEET_OZET)
+    If ActiveSheet.Name = SHEET_OZET2 Then
+        Set ws = ThisWorkbook.Worksheets(SHEET_OZET2)
+    Else
+        Set ws = ThisWorkbook.Worksheets(SHEET_OZET)
+    End If
     Set rg = ws.Range("A1").CurrentRegion
-    h = Trim$(InputBox("Ana hesap numarasini girin (bos = tum hesaplar):", "Hesap sec"))
+    h = Trim$(InputBox("'" & ws.Name & "' - ana hesap numarasini girin (bos = tum hesaplar):", "Hesap sec"))
     If Not ws.AutoFilterMode Then rg.AutoFilter
     If Len(h) = 0 Then
         rg.AutoFilter Field:=1
@@ -345,6 +332,72 @@ End Sub
 
 
 '---------------------------------------------------------------- yardimcilar
+
+Private Function SayfaDolu(ByVal ad As String) As Boolean
+    Dim ws As Worksheet
+    On Error Resume Next
+    Set ws = ThisWorkbook.Worksheets(ad)
+    On Error GoTo 0
+    If Not ws Is Nothing Then SayfaDolu = (Application.WorksheetFunction.CountA(ws.Cells) > 0)
+End Function
+
+Private Function SayfaHazirla(ByVal ad As String, ByVal sonra As Worksheet) As Worksheet
+    Dim ws As Worksheet
+    On Error Resume Next
+    Set ws = ThisWorkbook.Worksheets(ad)
+    On Error GoTo 0
+    If ws Is Nothing Then
+        Set ws = ThisWorkbook.Worksheets.Add(After:=sonra)
+        ws.Name = ad
+    Else
+        If ws.AutoFilterMode Then ws.AutoFilterMode = False
+        ws.Cells.Clear
+    End If
+    Set SayfaHazirla = ws
+End Function
+
+' basliklar + veri yazar, bicimler, A artan / Net azalan siralar, filtre koyar
+Private Sub TabloYaz(ByVal ws As Worksheet, ByVal basliklar As Variant, ByRef veri As Variant, _
+                     ByVal nSat As Long, ByVal tutarKol As Long, ByVal netKol As Long)
+    Dim nKol As Long
+    nKol = UBound(basliklar) - LBound(basliklar) + 1
+    With ws
+        .Range("A1").Resize(1, nKol).Value = basliklar
+        .Range("A2").Resize(nSat, nKol).Value = veri
+        .Range("A1").Resize(1, nKol).Font.Bold = True
+        .Range("A1").Resize(1, nKol).Interior.Color = RGB(221, 235, 247)
+        .Cells(2, tutarKol).Resize(nSat, 3).NumberFormat = "#,##0.00;[Red]-#,##0.00"
+        With .Sort
+            .SortFields.Clear
+            .SortFields.Add Key:=ws.Range("A2").Resize(nSat, 1), Order:=xlAscending
+            .SortFields.Add Key:=ws.Cells(2, netKol).Resize(nSat, 1), Order:=xlDescending
+            .SetRange ws.Range("A1").Resize(nSat + 1, nKol)
+            .Header = xlYes
+            .Apply
+        End With
+        .Range("A1").Resize(nSat + 1, nKol).AutoFilter
+        .Range("A1").Resize(1, nKol).EntireColumn.AutoFit
+    End With
+End Sub
+
+' baslik satirini dondurur (sayfa once aktif edilmeli)
+Private Sub Dondur(ByVal ws As Worksheet)
+    ws.Activate
+    ActiveWindow.FreezePanes = False
+    ws.Range("A2").Select
+    ActiveWindow.FreezePanes = True
+End Sub
+
+' hesap kodunun ilk 3 hanesi (8950101001 -> 895); kod degilse aynen dondurur
+Private Function Sol3(ByVal v As Variant) As String
+    Dim s As String
+    s = Trim$(CStr(v))
+    If Len(s) >= 3 And IsNumeric(Left$(s, 3)) Then
+        Sol3 = Left$(s, 3)
+    Else
+        Sol3 = s
+    End If
+End Function
 
 ' Tek satir veri olsa bile her zaman (1..n, 1..1) dizi dondurur
 Private Function Kolon(ByVal ws As Worksheet, ByVal kol As Long, ByVal sonSatir As Long) As Variant
@@ -388,17 +441,14 @@ End Sub
 
 Private Function SayiyaCevir(ByVal v As Variant) As Double
     Dim s As String
-    If IsError(v) Then Exit Function
-    If IsEmpty(v) Then Exit Function
-    If VarType(v) = vbDouble Or VarType(v) = vbCurrency Or VarType(v) = vbLong _
-       Or VarType(v) = vbInteger Or VarType(v) = vbSingle Then
-        SayiyaCevir = CDbl(v)
-        Exit Function
-    End If
+    If IsError(v) Or IsEmpty(v) Then Exit Function
+    Select Case VarType(v)
+        Case vbDouble, vbCurrency, vbLong, vbInteger, vbSingle
+            SayiyaCevir = CDbl(v): Exit Function
+    End Select
     s = Trim$(CStr(v))
     If Len(s) = 0 Then Exit Function
-    ' SAP bazen eksiyi sona koyar: 1.234,56-
-    If Right$(s, 1) = "-" Then s = "-" & Left$(s, Len(s) - 1)
+    If Right$(s, 1) = "-" Then s = "-" & Left$(s, Len(s) - 1)   ' SAP: 1.234,56-
     s = Replace$(s, " ", "")
     s = Replace$(s, Chr$(160), "")
     If IsNumeric(s) Then SayiyaCevir = CDbl(s)
