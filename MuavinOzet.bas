@@ -6,7 +6,7 @@ Option Explicit
 '  "Muavin" sayfasindaki muavini, her ana hesabin hangi karsit hesapla ne tutarda
 '  calistigini gosteren ozetlere cevirir:
 '     Ozet  : tam hesap kodu bazinda (ana hesap x karsit hesap)
-'     Ozet2 : iki taraf da ilk 3 hane (LEFT 3) bazinda (ornek 895 x 151)
+'     Ozet2 : iki taraf da ilk 3 hane (LEFT 3) bazinda, belge turu yok (895 x 151)
 '
 '  - Belgenin tum satirlari muavinde varsa ve belge denkse (borc = alacak):
 '      karsit hesap BELGE NUMARASINDAN turetilir (borc satirlari alacak satirlarina
@@ -226,9 +226,9 @@ Public Sub MuavinOzetOlustur()
 
     '------------------------------------------- Ozet2 dizisi (iki taraf LEFT 3)
     Set d3 = CreateObject("Scripting.Dictionary"): d3.CompareMode = 1
-    ReDim o2(1 To resN, 1 To 6)
+    ReDim o2(1 To resN, 1 To 5)
     For i = 1 To resN
-        s = Sol3(o(i, 1)) & "|" & Sol3(o(i, 3)) & "|" & o(i, 5)
+        s = Sol3(o(i, 1)) & "|" & Sol3(o(i, 3))
         If d3.Exists(s) Then
             ix = d3(s)
         Else
@@ -236,15 +236,14 @@ Public Sub MuavinOzetOlustur()
             d3.Add s, ix
             o2(ix, 1) = Sol3(o(i, 1))
             o2(ix, 2) = Sol3(o(i, 3))
-            o2(ix, 3) = o(i, 5)
+            o2(ix, 3) = 0#
             o2(ix, 4) = 0#
-            o2(ix, 5) = 0#
         End If
-        o2(ix, 4) = o2(ix, 4) + o(i, 6)
-        o2(ix, 5) = o2(ix, 5) + o(i, 7)
+        o2(ix, 3) = o2(ix, 3) + o(i, 6)
+        o2(ix, 4) = o2(ix, 4) + o(i, 7)
     Next i
     For i = 1 To n2
-        o2(i, 6) = o2(i, 4) - o2(i, 5)
+        o2(i, 5) = o2(i, 3) - o2(i, 4)
     Next i
     Set d3 = Nothing
 
@@ -265,8 +264,8 @@ Public Sub MuavinOzetOlustur()
     If wsO.Columns("D").ColumnWidth > 38 Then wsO.Columns("D").ColumnWidth = 38
 
     Set wsO2 = SayfaHazirla(SHEET_OZET2, wsO)
-    TabloYaz wsO2, Array("Ana hesap (3)", "Karsit hesap (3)", "Belge turu", _
-                         "Borc", "Alacak", "Net"), o2, n2, 4, 6
+    TabloYaz wsO2, Array("Ana hesap (3)", "Karsit hesap (3)", _
+                         "Borc", "Alacak", "Net"), o2, n2, 3, 5
 
     bitti = True
 
