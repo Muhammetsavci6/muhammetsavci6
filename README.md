@@ -25,6 +25,7 @@ I build automation solutions for finance teams using Excel and SAP.
 ### 📂 Projects
 
 - [SAP GUI login script](sap-scripts/sap-login.vbs): opens SAP Logon, connects to a system and logs in (VBScript)
+- [SAP report to Excel](sap-scripts/sap-report-to-excel.bas): exports a SAP report, compares columns, filters rows and saves a formatted workbook (VBA)
 
 ### 📫 Connect with me
 
