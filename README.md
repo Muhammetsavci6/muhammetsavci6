@@ -22,6 +22,10 @@ I build automation solutions for finance teams using Excel and SAP.
 - SAP Automation
 - Dynamic Reporting
 
+### 📂 Projects
+
+- [SAP GUI login script](sap-scripts/sap-login.vbs): opens SAP Logon, connects to a system and logs in (VBScript)
+
 ### 📫 Connect with me
 
 - LinkedIn: https://www.linkedin.com/in/muhammetsavci7/
