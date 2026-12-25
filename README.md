@@ -1,32 +1,34 @@
-# Hi, I'm Muhammet 👋
+# Merhaba, ben Muhammet 👋
 
-## Budget & Reporting Specialist
+## Bütçe ve Raporlama Uzmanı
 
-I build automation solutions for finance teams using Excel and SAP.
+Finans ekipleri için Excel ve SAP ile otomasyon çözümleri geliştiriyorum.
 
-### 🔧 Skills
+*Budget & Reporting Specialist building Excel and SAP automation for finance teams.*
+
+### 🔧 Yetkinlikler
 
 - Excel VBA
 - Power Query
 - Power Pivot
 - SAP GUI Scripting
-- Financial Reporting
-- Budgeting
-- Cost Accounting
-- Dashboard Design
+- Finansal Raporlama
+- Bütçeleme
+- Maliyet Muhasebesi
+- Dashboard Tasarımı
 
-### 🚀 Current Focus
+### 🚀 Şu An Odaklandığım Konular
 
-- Finance Automation
-- Excel Engineering
-- SAP Automation
-- Dynamic Reporting
+- Finans Otomasyonu
+- İleri Düzey Excel Çözümleri
+- SAP Otomasyonu
+- Dinamik Raporlama
 
-### 📂 Projects
+### 📂 Projeler
 
-- [SAP GUI login script](sap-scripts/sap-login.vbs): opens SAP Logon, connects to a system and logs in (VBScript)
-- [SAP report to Excel](sap-scripts/sap-report-to-excel.bas): exports a SAP report, compares columns, filters rows and saves a formatted workbook (VBA)
+- [SAP otomatik giriş scripti](sap-scripts/sap-login.vbs): SAP Logon'u açar, seçilen sisteme bağlanır ve giriş yapar (VBScript)
+- [SAP'den Excel'e rapor makrosu](sap-scripts/sap-report-to-excel.bas): SAP raporunu Excel'e aktarır, sütunları karşılaştırır, satırları filtreler ve biçimlendirilmiş dosya olarak kaydeder (VBA)
 
-### 📫 Connect with me
+### 📫 İletişim
 
 - LinkedIn: https://www.linkedin.com/in/muhammetsavci7/

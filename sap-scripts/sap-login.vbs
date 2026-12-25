@@ -1,15 +1,15 @@
 Option Explicit
 
-' HOW TO USE
-' 1. CONNECTION_NAME: the exact name in your SAP Logon list, e.g. "S4 - TEST [ABC]"
-' 2. SAP_USER: your SAP username, e.g. "JDOE"
-' 3. SAP_PASSWORD: your SAP password, or leave "" to type it on the login screen (safer)
-' 4. LOGON_LANGUAGE: "en", "tr", "de", ...
-' 5. Save the file and double-click it.
-' Do not share or upload this file after adding your own details.
+' NASIL KULLANILIR
+' 1. CONNECTION_NAME: SAP Logon listenizdeki baglanti adinin birebir aynisi, ornek: "S4 - TEST [ABC]"
+' 2. SAP_USER: SAP kullanici adiniz, ornek: "AYILMAZ"
+' 3. SAP_PASSWORD: SAP sifreniz. "" birakirsaniz sifreyi giris ekraninda yazarsiniz (daha guvenli)
+' 4. LOGON_LANGUAGE: "tr", "en", "de" ...
+' 5. Dosyayi kaydedip cift tiklayin.
+' Kendi bilgilerinizi yazdiktan sonra bu dosyayi paylasmayin.
 
-Const CONNECTION_NAME = "YOUR_SAP_CONNECTION_NAME"
-Const SAP_USER = "YOUR_SAP_USERNAME"
+Const CONNECTION_NAME = "SAP_BAGLANTI_ADINIZ"
+Const SAP_USER = "SAP_KULLANICI_ADINIZ"
 Const SAP_PASSWORD = ""
 Const LOGON_LANGUAGE = "tr"
 
@@ -32,7 +32,7 @@ If SapGuiAuto Is Nothing Then
     End If
 
     If Not fso.FileExists(sapPath) Then
-        MsgBox "saplogon.exe was not found.", vbCritical
+        MsgBox "saplogon.exe bulunamadi.", vbCritical
         WScript.Quit 1
     End If
 
@@ -48,7 +48,7 @@ If SapGuiAuto Is Nothing Then
 End If
 
 If SapGuiAuto Is Nothing Then
-    MsgBox "Could not connect to the SAP Logon scripting engine.", vbCritical
+    MsgBox "SAP Logon scripting motoruna baglanilamadi.", vbCritical
     WScript.Quit 1
 End If
 
@@ -67,7 +67,7 @@ For i = 1 To 20
 Next
 
 If Not loginReady Then
-    MsgBox "The SAP login screen did not appear.", vbCritical
+    MsgBox "SAP giris ekrani acilmadi.", vbCritical
     WScript.Quit 1
 End If
 

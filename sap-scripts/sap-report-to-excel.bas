@@ -1,32 +1,32 @@
 Attribute VB_Name = "SapReportToExcel"
 Option Explicit
 
-' Runs a SAP report, exports it to Excel, compares two columns,
-' filters the rows and saves the result in a "Reports" folder.
+' SAP raporunu calistirir, Excel'e aktarir, iki sutunu karsilastirir,
+' satirlari filtreler ve sonucu "Raporlar" klasorune kaydeder.
 '
-' HOW TO USE
-' 1. In the VBA editor (Alt+F11), choose File > Import File and pick this file.
-' 2. Fill in the settings below to match your own SAP report.
-' 3. Create a sheet named "Inputs" with:
-'      B1 = plant from     B2 = plant to (optional)
-'      B4 = text when the two columns match (also used as the report name)
-'      B5 = text when they do not match
-' 4. Log in to SAP, select an EMPTY sheet and run ExportSapReport.
-'    The selected sheet is cleared and filled with the report.
-' Do not share this file after adding your own details.
+' NASIL KULLANILIR
+' 1. VBA editorunde (Alt+F11) File > Import File ile bu dosyayi secin.
+' 2. Asagidaki ayarlari kendi SAP raporunuza gore doldurun.
+' 3. "Girdiler" adinda bir sayfa olusturun:
+'      B1 = uretim yeri baslangic     B2 = uretim yeri bitis (istege bagli)
+'      B4 = iki sutun esitse yazilacak metin (rapor adinda da kullanilir)
+'      B5 = esit degilse yazilacak metin
+' 4. SAP'ye giris yapin, BOS bir sayfa secin ve ExportSapReport makrosunu calistirin.
+'    Secili sayfa silinir ve raporla doldurulur.
+' Kendi bilgilerinizi yazdiktan sonra bu dosyayi paylasmayin.
 
-Private Const TCODE As String = "YOUR_TCODE"
+Private Const TCODE As String = "ISLEM_KODUNUZ"
 Private Const FIELD_PLANT_FROM As String = "wnd[0]/usr/ctxtS_WERKS-LOW"
 Private Const FIELD_PLANT_TO As String = "wnd[0]/usr/ctxtS_WERKS-HIGH"
 
-' Column letters in the finished sheet (after the new columns are added)
+' Bitmis sayfadaki sutun harfleri (yeni sutunlar eklendikten sonraki hali)
 Private Const COMPARE_COLUMN_1 As String = "K"
 Private Const COMPARE_COLUMN_2 As String = "V"
 Private Const FILTER_COLUMN As String = "G"
-' Comma-separated values to keep, e.g. "0001,0002". Leave "" to keep all rows.
+' Kalacak degerler, virgulle ayirin, ornek: "0001,0002". "" birakirsaniz tum satirlar kalir.
 Private Const FILTER_VALUES As String = ""
 
-Private Const INPUT_SHEET As String = "Inputs"
+Private Const INPUT_SHEET As String = "Girdiler"
 Private Const TEMP_FILE As String = "SAP_REPORT_TEMP.XLSX"
 Private Const TIMEOUT_SECONDS As Long = 60
 
@@ -41,22 +41,22 @@ Public Sub ExportSapReport()
 
     On Error GoTo Failed
 
-    ' Inputs
+    ' Girdiler
     Set wsInput = FindSheet(INPUT_SHEET)
-    If wsInput Is Nothing Then Fail "Sheet '" & INPUT_SHEET & "' was not found."
+    If wsInput Is Nothing Then Fail "'" & INPUT_SHEET & "' sayfasi bulunamadi."
     plantFrom = CStr(wsInput.Range("B1").Value)
     plantTo = CStr(wsInput.Range("B2").Value)
     textMatch = CStr(wsInput.Range("B4").Value)
     textNoMatch = CStr(wsInput.Range("B5").Value)
-    If plantFrom = "" Then Fail "Enter a plant in cell B1."
-    If textMatch = "" Then Fail "Enter a text in cell B4."
+    If plantFrom = "" Then Fail "B1 hucresine uretim yeri girin."
+    If textMatch = "" Then Fail "B4 hucresine metin girin."
 
-    If Not ActiveWorkbook Is ThisWorkbook Then Fail "Select a sheet in this workbook first."
-    If Not TypeOf ActiveSheet Is Worksheet Then Fail "Select a worksheet first."
+    If Not ActiveWorkbook Is ThisWorkbook Then Fail "Once bu calisma kitabindan bir sayfa secin."
+    If Not TypeOf ActiveSheet Is Worksheet Then Fail "Once bir calisma sayfasi secin."
     Set wsMain = ActiveSheet
-    If wsMain.Name = wsInput.Name Then Fail "Select an empty sheet, not the input sheet."
+    If wsMain.Name = wsInput.Name Then Fail "Girdi sayfasini degil, bos bir sayfa secin."
     If ThisWorkbook.Path = "" Or InStr(ThisWorkbook.Path, "://") > 0 Then
-        Fail "Save this workbook in a local folder first."
+        Fail "Once bu dosyayi bilgisayarinizdaki bir klasore kaydedin."
     End If
 
     downloadFolder = Environ$("USERPROFILE") & "\Downloads\"
@@ -65,7 +65,7 @@ Public Sub ExportSapReport()
 
     ' SAP
     Set session = GetSapSession()
-    If session Is Nothing Then Fail "No open SAP session was found."
+    If session Is Nothing Then Fail "Acik SAP oturumu bulunamadi."
     RunSapExport session, plantFrom, plantTo, downloadFolder
 
     ' Excel
@@ -80,10 +80,10 @@ Public Sub ExportSapReport()
     Set wbTemp = Nothing
 
     FormatReport wsMain, textMatch, textNoMatch
-    wsMain.Name = Left$(textMatch & " Report", 31)
+    wsMain.Name = Left$(textMatch & " Raporu", 31)
 
-    ' Save a copy of the finished sheet
-    reportFolder = ThisWorkbook.Path & "\Reports\"
+    ' Bitmis sayfanin kopyasini kaydet
+    reportFolder = ThisWorkbook.Path & "\Raporlar\"
     If Dir(reportFolder, vbDirectory) = "" Then MkDir reportFolder
     reportPath = reportFolder & wsMain.Name & ".xlsx"
     wsMain.Copy
@@ -96,7 +96,7 @@ Public Sub ExportSapReport()
     Kill tempPath
     On Error GoTo 0
     RestoreExcel
-    MsgBox "Report saved:" & vbCrLf & reportPath, vbInformation
+    MsgBox "Rapor kaydedildi:" & vbCrLf & reportPath, vbInformation
     Exit Sub
 
 Failed:
@@ -105,7 +105,7 @@ Failed:
     If Not wbTemp Is Nothing Then wbTemp.Close SaveChanges:=False
     If Not wbReport Is Nothing Then wbReport.Close SaveChanges:=False
     RestoreExcel
-    MsgBox "The report was not created." & vbCrLf & errorText, vbCritical
+    MsgBox "Rapor olusturulamadi." & vbCrLf & errorText, vbCritical
 End Sub
 
 Private Sub RunSapExport(ByVal session As Object, ByVal plantFrom As String, _
@@ -129,7 +129,7 @@ Private Sub RunSapExport(ByVal session As Object, ByVal plantFrom As String, _
     WaitForControl session, "wnd[1]/usr/ctxtDY_PATH"
     session.findById("wnd[1]/usr/ctxtDY_PATH").Text = folder
     session.findById("wnd[1]/usr/ctxtDY_FILENAME").Text = TEMP_FILE
-    ' If SAP GUI shows a security prompt here, answer it yourself.
+    ' SAP GUI burada guvenlik uyarisi gosterirse uyariyi siz yanitlayin.
     session.findById("wnd[1]/tbar[0]/btn[0]").press
 End Sub
 
@@ -139,21 +139,21 @@ Private Sub FormatReport(ByVal ws As Worksheet, ByVal textMatch As String, _
 
     With ws
         lastRow = .Cells(.Rows.Count, "C").End(xlUp).Row
-        If lastRow < 2 Then Fail "The SAP report returned no data."
+        If lastRow < 2 Then Fail "SAP raporu veri dondurmedi."
 
         .Columns("A:A").Insert Shift:=xlToRight
         .Columns("B:B").Copy
         .Columns("A:A").PasteSpecial Paste:=xlPasteFormats
         Application.CutCopyMode = False
-        .Range("A1").Value = "Reference"
+        .Range("A1").Value = "Referans"
         .Range("A2:A" & lastRow).Formula = "=B2&""-""&C2"
 
         .Columns("D:E").Insert Shift:=xlToRight
         .Columns("F:F").Copy
         .Columns("D:E").PasteSpecial Paste:=xlPasteFormats
         Application.CutCopyMode = False
-        .Range("D1").Value = "Check"
-        .Range("E1").Value = "Note"
+        .Range("D1").Value = "Kontrol"
+        .Range("E1").Value = "Not"
         .Range("D2:D" & lastRow).Formula = "=" & COMPARE_COLUMN_1 & "2=" & COMPARE_COLUMN_2 & "2"
         .Range("E2:E" & lastRow).Formula = "=IF(D2," & Quoted(textMatch) & "," & Quoted(textNoMatch) & ")"
         .Range("A1,D1,E1").Interior.Color = RGB(255, 165, 0)
@@ -189,7 +189,7 @@ Private Sub WaitForControl(ByVal session As Object, ByVal controlId As String)
     Loop
     deadline = Now + TIMEOUT_SECONDS / 86400
     Do While session.findById(controlId, False) Is Nothing
-        If Now > deadline Then Fail "SAP screen element not found: " & controlId
+        If Now > deadline Then Fail "SAP ekran alani bulunamadi: " & controlId
         DoEvents
     Loop
 End Sub
@@ -199,7 +199,7 @@ Private Sub WaitForFile(ByVal filePath As String)
 
     deadline = Now + TIMEOUT_SECONDS / 86400
     Do While Dir(filePath) = ""
-        If Now > deadline Then Fail "SAP did not create the export file."
+        If Now > deadline Then Fail "SAP disa aktarma dosyasini olusturmadi."
         DoEvents
     Loop
     Application.Wait Now + TimeSerial(0, 0, 2)
