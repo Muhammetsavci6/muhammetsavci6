@@ -1,24 +1,23 @@
 Option Explicit
 
-' Opens SAP Logon, connects to a system and logs in with SAP GUI Scripting.
-'
-' Setup:
-'   1. Set CONNECTION_NAME to the entry name shown in your SAP Logon list.
-'   2. Define the Windows user environment variables SAP_USER and SAP_PASSWORD.
-'      SAP_PASSWORD is optional: without it, you type the password yourself.
-' Never write real credentials or system names into a file you share.
+' HOW TO USE
+' 1. CONNECTION_NAME: the exact name in your SAP Logon list, e.g. "S4 - TEST [ABC]"
+' 2. SAP_USER: your SAP username, e.g. "JDOE"
+' 3. SAP_PASSWORD: your SAP password, or leave "" to type it on the login screen (safer)
+' 4. LOGON_LANGUAGE: "en", "tr", "de", ...
+' 5. Save the file and double-click it.
+' Do not share or upload this file after adding your own details.
 
 Const CONNECTION_NAME = "YOUR_SAP_CONNECTION_NAME"
+Const SAP_USER = "YOUR_SAP_USERNAME"
+Const SAP_PASSWORD = ""
 Const LOGON_LANGUAGE = "tr"
 
 Dim WshShell, fso, sapPath, SapGuiAuto, application, connection, session, i
-Dim sapUser, sapPassword, loginReady
+Dim loginReady
 
 Set WshShell = CreateObject("WScript.Shell")
-sapUser = WshShell.Environment("PROCESS")("SAP_USER")
-sapPassword = WshShell.Environment("PROCESS")("SAP_PASSWORD")
 
-' 1. Start SAP Logon if it is not running and wait for the scripting engine
 Set SapGuiAuto = Nothing
 On Error Resume Next
 Set SapGuiAuto = GetObject("SAPGUI")
@@ -55,11 +54,9 @@ End If
 
 Set application = SapGuiAuto.GetScriptingEngine
 
-' 2. Open the connection
 Set connection = application.OpenConnection(CONNECTION_NAME, True)
 Set session = connection.Children(0)
 
-' 3. Wait for the login screen
 loginReady = False
 For i = 1 To 20
     If Not session.findById("wnd[0]/usr/txtRSYST-BNAME", False) Is Nothing Then
@@ -74,30 +71,14 @@ If Not loginReady Then
     WScript.Quit 1
 End If
 
-' 4. Log in
 session.findById("wnd[0]").maximize
-session.findById("wnd[0]/usr/txtRSYST-BNAME").text = sapUser
+session.findById("wnd[0]/usr/txtRSYST-BNAME").text = SAP_USER
 session.findById("wnd[0]/usr/txtRSYST-LANGU").text = LOGON_LANGUAGE
 
-If sapUser = "" Or sapPassword = "" Then
-    ' Leave the login screen open so the user can complete it
+If SAP_USER = "" Or SAP_PASSWORD = "" Then
     session.findById("wnd[0]/usr/pwdRSYST-BCODE").setFocus
     WScript.Quit 0
 End If
 
-session.findById("wnd[0]/usr/pwdRSYST-BCODE").text = sapPassword
+session.findById("wnd[0]/usr/pwdRSYST-BCODE").text = SAP_PASSWORD
 session.findById("wnd[0]").sendVKey 0
-
-' Optional: confirm the multiple logon warning (wnd[1])
-' WScript.Sleep 800
-' If Not session.findById("wnd[1]", False) Is Nothing Then
-'     If Not session.findById("wnd[1]/usr/radMULTI_LOGON_OPT2", False) Is Nothing Then
-'         session.findById("wnd[1]/usr/radMULTI_LOGON_OPT2").select
-'     End If
-'     session.findById("wnd[1]/tbar[0]/btn[0]").press
-' End If
-
-' Optional: open a transaction after login
-' WScript.Sleep 800
-' session.findById("wnd[0]/tbar[0]/okcd").text = "/nYOUR_TCODE"
-' session.findById("wnd[0]").sendVKey 0
