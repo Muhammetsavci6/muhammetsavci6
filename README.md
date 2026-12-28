@@ -24,11 +24,6 @@ Finans ekipleri için Excel ve SAP ile otomasyon çözümleri geliştiriyorum.
 - SAP Otomasyonu
 - Dinamik Raporlama
 
-### 📂 Projeler
-
-- [SAP otomatik giriş scripti](sap-scripts/sap-login.vbs): SAP Logon'u açar, seçilen sisteme bağlanır ve giriş yapar (VBScript)
-- [SAP'den Excel'e rapor makrosu](sap-scripts/sap-report-to-excel.bas): SAP raporunu Excel'e aktarır, sütunları karşılaştırır, satırları filtreler ve biçimlendirilmiş dosya olarak kaydeder (VBA)
-
 ### 📫 İletişim
 
 - LinkedIn: https://www.linkedin.com/in/muhammetsavci7/
